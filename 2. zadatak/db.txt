@@ -1,0 +1,115 @@
+// Use DBML to define your database structure
+// Docs: https://dbml.dbdiagram.io/docs
+
+
+Table vehicles {
+  id integer [primary key]
+  licence_plate varchar
+  customer_id integer
+  type varchar
+  created_at timestamp
+}
+
+Table parking_place_types {
+  id integer [primary key]
+  code varchar
+  type integer
+  is_active bool
+}
+
+Table garage_levels {
+  id integer
+  level integer
+  code varchar
+  name varchar
+}
+
+Table parking_places {
+  id integer [primary key]
+  type_id integer
+  code varchar
+  garage_level_id integer
+}
+
+Ref: parking_places.garage_level_id > garage_levels.id
+
+Table parking_place_type_pricings {
+  id integer [primary key]
+  type_id integer
+  code varchar
+  name varchar
+  note varchar
+  price decimal
+  created_at timestamp
+  modified_at timestamp
+  start_at timestamp
+  end_at timestamp
+  is_active bool
+}
+
+Ref: parking_place_type_pricings.type_id > parking_place_types.id
+
+Ref parking_place_type: parking_places.type_id > parking_place_types.id // many-to-one
+
+Table visits {
+  id integer [primary key]
+  vehicle_id integer
+  parking_place_id integer
+  arrived_at timestamp
+  departure_at timestamp
+}
+
+
+Table payments {
+  id integer [primary key]
+  vehicle_id integer [not null]
+  visit_id integer [not null]
+  type integer
+  details varchar
+  amount decimal
+  status varchar
+  created_at timestamp
+  machine_id integer
+}
+
+Ref payments_vehicles: payments.vehicle_id - vehicles.id
+
+Ref payments_visits: payments.visit_id > visits.id // many-to-one
+
+
+Ref: vehicles.id < visits.vehicle_id
+Ref: parking_places.id < visits.parking_place_id
+
+
+Table customers {
+  id integer [primary key]
+  type varchar
+  name varchar
+  email varchar
+}
+
+Table contracts {
+  id integer [primary key]
+  customer_id integer
+  start_at timestamp
+  end_at timestamp
+  status varchar
+  is_active bool
+}
+
+Table payment_machines {
+  id integer [primary key]
+  level_id integer
+  code varchar
+  is_active bool
+}
+
+
+Ref: vehicles.customer_id > customers.id
+
+Ref: contracts.customer_id > customers.id
+
+
+Ref payment_machines_garage_levels: payment_machines.level_id - garage_levels.id
+
+Ref: payments.machine_id > payment_machines.id

@@ -1,0 +1,12 @@
+name: 'wiener'
+
+services:
+  PartnerManagement:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: always
+    ports:
+      - "1433:1433"
+    environment:
+      ACCEPT_EULA: Y
+      MSSQL_SA_PASSWORD: YourStrong!Passw0rd
+      MSSQL_PID: Developer

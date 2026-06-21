@@ -1,0 +1,49 @@
+# Gitignore datoteka za .NET/Blazor projekt
+
+# Build rezultati
+bin/
+obj/
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio
+.vs/
+.vscode/
+*.user
+*.sln.iml
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+# dotnet
+project.lock.json
+project.fragment.lock.json
+
+# IDEs
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+logs/
+*.log
+
+# SQL Server
+*.mdf
+*.ldf
+
+# Temporary files
+*.tmp
+*.temp
+
+# Environment
+.env
+.env.local
+
+# Output
+dist/
+publish/

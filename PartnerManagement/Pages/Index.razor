@@ -1,0 +1,346 @@
+@page "/"
+@inject PartnerService PartnerService
+@inject PolicyService PolicyService
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1>Partner List</h1>
+    </div>
+    <div class="col-md-4 text-right">
+        <a class="btn btn-primary btn-lg" href="add-partner">
+            + Add Partner
+        </a>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <div class="alert alert-info">Loading data...</div>
+}
+else if (partners == null || !partners.Any())
+{
+    <div class="alert alert-warning">No partners in the system. <a href="/add-partner">Add the first partner</a></div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover table-striped">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width: 25%;">Full Name</th>
+                    <th style="width: 15%;">Partner Number</th>
+                    <th style="width: 12%;">Type</th>
+                    <th style="width: 10%;">Foreign</th>
+                    <th style="width: 15%;">Gender</th>
+                    <th style="width: 15%;">Created</th>
+                    <th style="width: 8%;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var partner in partners)
+                {
+                    <tr @onclick="() => ShowPartnerDetails(partner)"
+                        @oncontextmenu="(e) => ShowContextMenu(e, partner)" @oncontextmenu:preventDefault
+                        style="cursor: pointer; @(partner.IsSpecial ? "background-color: #fff3cd; font-weight: bold;" : "")">
+                        <td>@(partner.IsSpecial ? "* " : "")@partner.FullName</td>
+                        <td>@partner.PartnerNumber</td>
+                        <td>@(partner.PartnerTypeId == 1 ? "Personal" : "Legal")</td>
+                        <td>@(partner.IsForeign ? "Yes" : "No")</td>
+                        <td>@GetGenderDisplay(partner.Gender)</td>
+                        <td>@partner.CreatedAtUtc.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>
+                            <button class="btn btn-sm btn-success" @onclick="() => ShowAddPolicyDialog(partner)" @onclick:stopPropagation="true">
+                                Policies
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (showDetailsModal && selectedPartner != null)
+{
+    <div class="modal d-block" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Partner Details</h5>
+                    <button type="button" class="close" @onclick="() => showDetailsModal = false">
+                        <span>&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-borderless">
+                        <tbody>
+                            <tr>
+                                <td><strong>Full Name:</strong></td>
+                                <td>@selectedPartner.FullName</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Partner Number:</strong></td>
+                                <td>@selectedPartner.PartnerNumber</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Address:</strong></td>
+                                <td>@(string.IsNullOrEmpty(selectedPartner.Address) ? "N/A" : selectedPartner.Address)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Croatian PIN:</strong></td>
+                                <td>@(string.IsNullOrEmpty(selectedPartner.CroatianPIN) ? "N/A" : selectedPartner.CroatianPIN)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Partner Type:</strong></td>
+                                <td>@(selectedPartner.PartnerTypeId == 1 ? "Personal" : "Legal")</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Foreign:</strong></td>
+                                <td>@(selectedPartner.IsForeign ? "Yes" : "No")</td>
+                            </tr>
+                            <tr>
+                                <td><strong>External Code:</strong></td>
+                                <td>@selectedPartner.ExternalCode</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Gender:</strong></td>
+                                <td>@GetGenderDisplay(selectedPartner.Gender)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Created:</strong></td>
+                                <td>@selectedPartner.CreatedAtUtc.ToString("dd.MM.yyyy HH:mm:ss")</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Created By:</strong></td>
+                                <td>@selectedPartner.CreatedByUser</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    @if (selectedPartnerPolicies != null && selectedPartnerPolicies.Any())
+                    {
+                        <h6 class="mt-4">Policies:</h6>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Policy Number</th>
+                                    <th>Amount (kn)</th>
+                                    <th>Created</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var policy in selectedPartnerPolicies)
+                                {
+                                    <tr>
+                                        <td>@policy.PolicyNumber</td>
+                                        <td>@policy.Amount.ToString("N2")</td>
+                                        <td>@policy.CreatedAtUtc.ToString("dd.MM.yyyy HH:mm")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="() => showDetailsModal = false">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showPolicyModal && policyModalPartner != null)
+{
+    <div class="modal d-block" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Policy - @policyModalPartner.FullName</h5>
+                    <button type="button" class="close" @onclick="() => showPolicyModal = false">
+                        <span>&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    @if (policyErrors.Any())
+                    {
+                        <div class="alert alert-danger">
+                            <ul class="mb-0">
+                                @foreach (var error in policyErrors.Values)
+                                {
+                                    <li>@error</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                    <form @onsubmit="SavePolicy" @onsubmit:preventDefault>
+                        <div class="form-group">
+                            <label for="policyNumber">Policy Number *</label>
+                            <input type="text" class="form-control" id="policyNumber" @bind="newPolicyNumber" placeholder="Policy number (10-15 characters)">
+                        </div>
+                        <div class="form-group">
+                            <label for="policyAmount">Policy Amount *</label>
+                            <input type="number" class="form-control" id="policyAmount" @bind="newPolicyAmount" step="0.01" min="0.01" placeholder="0.00">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Add Policy</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showContextMenu && contextMenuPartner != null)
+{
+    <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1000;"
+         @onclick="() => showContextMenu = false">
+    </div>
+    <div class="dropdown-menu show" style="position: fixed; top: @(contextMenuY)px; left: @(contextMenuX)px; z-index: 1001;">
+        <button class="dropdown-item text-danger" @onclick="ConfirmDelete">
+            Delete Partner
+        </button>
+    </div>
+}
+
+@if (showDeleteConfirm && contextMenuPartner != null)
+{
+    <div class="modal d-block" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm Deletion</h5>
+                    <button type="button" class="close" @onclick="() => showDeleteConfirm = false">
+                        <span>&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete partner <strong>@contextMenuPartner.FullName</strong>?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="() => showDeleteConfirm = false">Cancel</button>
+                    <button type="button" class="btn btn-danger" @onclick="DeletePartner">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<PartnerDto> partners = new();
+    private PartnerDto? selectedPartner;
+    private List<PolicyDto>? selectedPartnerPolicies;
+    private PartnerDto? policyModalPartner;
+    private string newPolicyNumber = string.Empty;
+    private decimal newPolicyAmount;
+    private bool showDetailsModal;
+    private bool showPolicyModal;
+    private bool showContextMenu;
+    private bool showDeleteConfirm;
+    private double contextMenuX;
+    private double contextMenuY;
+    private PartnerDto? contextMenuPartner;
+    private bool isLoading = true;
+    private Dictionary<string, string> policyErrors = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPartners();
+    }
+
+    private async Task LoadPartners()
+    {
+        isLoading = true;
+        try
+        {
+            partners = await PartnerService.GetAllPartnersAsync();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ShowPartnerDetails(PartnerDto partner)
+    {
+        selectedPartner = await PartnerService.GetPartnerByIdAsync(partner.Id);
+        selectedPartnerPolicies = await PolicyService.GetPoliciesByPartnerIdAsync(partner.Id);
+        showDetailsModal = true;
+    }
+
+    private void ShowAddPolicyDialog(PartnerDto partner)
+    {
+        policyModalPartner = partner;
+        newPolicyNumber = string.Empty;
+        newPolicyAmount = 0;
+        policyErrors.Clear();
+        showPolicyModal = true;
+    }
+
+    private async Task SavePolicy()
+    {
+        policyErrors.Clear();
+
+        var dto = new CreatePolicyDto
+        {
+            PartnerId = policyModalPartner!.Id,
+            PolicyNumber = newPolicyNumber,
+            Amount = newPolicyAmount
+        };
+
+        var validationResult = new ValidatorService().ValidatePolicy(dto);
+        if (!validationResult.IsValid)
+        {
+            policyErrors = validationResult.Errors;
+            return;
+        }
+
+        try
+        {
+            await PolicyService.CreatePolicyAsync(dto);
+            showPolicyModal = false;
+            await LoadPartners();
+        }
+        catch (Exception ex)
+        {
+            policyErrors["General"] = $"Error: {ex.Message}";
+        }
+    }
+
+    private void ShowContextMenu(MouseEventArgs e, PartnerDto partner)
+    {
+        contextMenuX = e.ClientX;
+        contextMenuY = e.ClientY;
+        contextMenuPartner = partner;
+        showContextMenu = true;
+    }
+
+    private void ConfirmDelete()
+    {
+        showContextMenu = false;
+        showDeleteConfirm = true;
+    }
+
+    private async Task DeletePartner()
+    {
+        if (contextMenuPartner == null) return;
+
+        try
+        {
+            await PartnerService.DeletePartnerAsync(contextMenuPartner.Id);
+            showDeleteConfirm = false;
+            await LoadPartners();
+        }
+        catch (Exception ex)
+        {
+            showDeleteConfirm = false;
+            policyErrors["General"] = $"Error deleting partner: {ex.Message}";
+        }
+    }
+
+    private string GetGenderDisplay(char gender) => gender switch
+    {
+        'M' => "Male",
+        'F' => "Female",
+        'N' => "Not specified",
+        _ => "Unknown"
+    };
+}

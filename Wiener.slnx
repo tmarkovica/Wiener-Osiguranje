@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="PartnerManagement.API/PartnerManagement.API.csproj" />
+  <Project Path="PartnerManagement.Shared/PartnerManagement.Shared.csproj" />
+  <Project Path="PartnerManagement/PartnerManagement.csproj" />
+</Solution>

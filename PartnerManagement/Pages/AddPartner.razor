@@ -1,0 +1,214 @@
+@page "/add-partner"
+@inject PartnerService PartnerService
+@inject NavigationManager NavigationManager
+
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <h1 class="mb-4">Add New Partner</h1>
+
+        @if (successMessage != null)
+        {
+            <div class="alert alert-success">@successMessage</div>
+        }
+
+        @if (generalError != null)
+        {
+            <div class="alert alert-danger">@generalError</div>
+        }
+
+        <form>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="firstName">First Name *</label>
+                        <input type="text" class="form-control @(errors.ContainsKey("FirstName") ? "is-invalid" : "")"
+                               id="firstName" @bind="partner.FirstName" placeholder="Min 2, max 255 characters">
+                        @if (errors.ContainsKey("FirstName"))
+                        {
+                            <div class="invalid-feedback">@errors["FirstName"]</div>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="lastName">Last Name *</label>
+                        <input type="text" class="form-control @(errors.ContainsKey("LastName") ? "is-invalid" : "")"
+                               id="lastName" @bind="partner.LastName" placeholder="Min 2, max 255 characters">
+                        @if (errors.ContainsKey("LastName"))
+                        {
+                            <div class="invalid-feedback">@errors["LastName"]</div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="address">Address</label>
+                <input type="text" class="form-control" id="address" @bind="partner.Address" placeholder="Optional">
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="partnerNumber">Partner Number (20 digits) *</label>
+                        <input type="text" class="form-control @(errors.ContainsKey("PartnerNumber") ? "is-invalid" : "")"
+                               id="partnerNumber" @bind="partner.PartnerNumber" placeholder="20 digits" maxlength="20">
+                        @if (errors.ContainsKey("PartnerNumber"))
+                        {
+                            <div class="invalid-feedback">@errors["PartnerNumber"]</div>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="croatianPIN">Croatian PIN (OIB)</label>
+                        <input type="text" class="form-control @(errors.ContainsKey("CroatianPIN") ? "is-invalid" : "")"
+                               id="croatianPIN" @bind="partner.CroatianPIN" placeholder="11 digits, optional" maxlength="11">
+                        @if (errors.ContainsKey("CroatianPIN"))
+                        {
+                            <div class="invalid-feedback">@errors["CroatianPIN"]</div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="partnerType">Partner Type *</label>
+                        <select class="form-control @(errors.ContainsKey("PartnerTypeId") ? "is-invalid" : "")"
+                                id="partnerType" @bind="partner.PartnerTypeId">
+                            <option value="1">Personal</option>
+                            <option value="2">Legal</option>
+                        </select>
+                        @if (errors.ContainsKey("PartnerTypeId"))
+                        {
+                            <div class="invalid-feedback">@errors["PartnerTypeId"]</div>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="gender">Gender *</label>
+                        <select class="form-control @(errors.ContainsKey("Gender") ? "is-invalid" : "")"
+                                id="gender" @bind="partner.Gender">
+                            <option value="M">Male (M)</option>
+                            <option value="F">Female (F)</option>
+                        </select>
+                        @if (errors.ContainsKey("Gender"))
+                        {
+                            <div class="invalid-feedback">@errors["Gender"]</div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="externalCode">External Code (10-20 characters) *</label>
+                        <input type="text" class="form-control @(errors.ContainsKey("ExternalCode") ? "is-invalid" : "")"
+                               id="externalCode" @bind="partner.ExternalCode" placeholder="10-20 characters" maxlength="20">
+                        @if (errors.ContainsKey("ExternalCode"))
+                        {
+                            <div class="invalid-feedback">@errors["ExternalCode"]</div>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="createdByUser">User Email *</label>
+                        <input type="text" class="form-control @(errors.ContainsKey("CreatedByUser") ? "is-invalid" : "")"
+                               id="createdByUser" @bind="partner.CreatedByUser" placeholder="user@example.com">
+                        @if (errors.ContainsKey("CreatedByUser"))
+                        {
+                            <div class="invalid-feedback">@errors["CreatedByUser"]</div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-check mb-3">
+                <input type="checkbox" class="form-check-input" id="isForeign" @bind="partner.IsForeign">
+                <label class="form-check-label" for="isForeign">
+                    Foreign Partner
+                </label>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <button type="button" class="btn btn-primary btn-block btn-lg" disabled="@isSaving" @onclick="SavePartner">
+                        @if (isSaving)
+                        {
+                            <span>Saving...</span>
+                        }
+                        else
+                        {
+                            <span>Save Partner</span>
+                        }
+                    </button>
+                </div>
+                <div class="col-md-6">
+                    <button type="button" class="btn btn-secondary btn-block btn-lg" @onclick='() => NavigationManager.NavigateTo("/")'>
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@code {
+    private CreatePartnerDto partner = new()
+    {
+        PartnerTypeId = 1,
+        Gender = "M",
+        FirstName = "",
+        LastName = "",
+        PartnerNumber = "",
+        CreatedByUser = "",
+        ExternalCode = ""
+    };
+    private Dictionary<string, string> errors = new();
+    private string? successMessage;
+    private string? generalError;
+    private bool isSaving;
+    private int? newlyCreatedPartnerId;
+
+    private async Task SavePartner()
+    {
+        errors.Clear();
+        generalError = null;
+        successMessage = null;
+        isSaving = true;
+        StateHasChanged();
+
+        try
+        {
+            var validator = new ValidatorService();
+            var validationResult = validator.ValidatePartner(partner);
+
+            if (!validationResult.IsValid)
+            {
+                errors = validationResult.Errors;
+                generalError = "Please fix the errors in the form.";
+                return;
+            }
+
+            newlyCreatedPartnerId = await PartnerService.CreatePartnerAsync(partner);
+            successMessage = "Partner added successfully! Redirecting to list...";
+            StateHasChanged();
+
+            await Task.Delay(1500);
+            NavigationManager.NavigateTo($"/?highlight={newlyCreatedPartnerId}");
+        }
+        catch (Exception ex)
+        {
+            generalError = $"Saving failed: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
